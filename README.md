@@ -64,7 +64,7 @@ For more information, see Klaviyo's [private API key guide](https://help.klaviyo
 
 ## Events
 
-- **On content added or updated** triggers when supported Klaviyo content is added or updated. The event can be filtered by content type.
+- **On content added or updated** triggers when supported Klaviyo content is added or updated, starting a separate flight for each content item. The event can be filtered by content type.
 
 ## Feedback
 

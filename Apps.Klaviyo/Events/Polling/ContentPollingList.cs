@@ -4,6 +4,7 @@ using Apps.Klaviyo.Models.Polling;
 using Apps.Klaviyo.Models.Requests;
 using Apps.Klaviyo.Models.Responses;
 using Blackbird.Applications.SDK.Blueprints;
+using Blackbird.Applications.Sdk.Common;
 using Blackbird.Applications.Sdk.Common.Invocation;
 using Blackbird.Applications.Sdk.Common.Polling;
 
@@ -12,16 +13,17 @@ namespace Apps.Klaviyo.Events.Polling;
 [PollingEventList("Content")]
 public class ContentPollingList(InvocationContext invocationContext) : Invocable(invocationContext)
 {
-    [BlueprintEventDefinition(BlueprintEvent.ContentCreatedOrUpdatedMultiple)]
+    [BlueprintEventDefinition(BlueprintEvent.ContentCreatedOrUpdated)]
     [PollingEvent("On content added or updated",
-        Description = "Periodically checks for Klaviyo content added or updated since the previous poll.")]
-    public async Task<PollingEventResponse<PollingMemory, ContentUpdatedMultipleResponse>> OnContentAddedOrUpdated(
+        Description = "Periodically checks for Klaviyo content added or updated since the previous poll. Triggers a separate flight for each content item.")]
+    [MultipleEvents]
+    public async Task<PollingEventResponse<PollingMemory, List<ContentUpdatedItem>>> OnContentAddedOrUpdated(
         PollingEventRequest<PollingMemory> request,
         [PollingEventParameter] ContentPollingFilter filter)
     {
         var pollingStartedAt = DateTime.UtcNow;
         if (request.Memory?.LastPollingTime is null)
-            return Baseline<ContentUpdatedMultipleResponse>(pollingStartedAt);
+            return Baseline<List<ContentUpdatedItem>>(pollingStartedAt);
 
         var lastPollingTime = request.Memory.LastPollingTime.Value;
         var searchResult = await TranslationSearchHelper.SearchAsync(
@@ -52,13 +54,11 @@ public class ContentPollingList(InvocationContext invocationContext) : Invocable
             })
             .ToList();
 
-        return new PollingEventResponse<PollingMemory, ContentUpdatedMultipleResponse>
+        return new PollingEventResponse<PollingMemory, List<ContentUpdatedItem>>
         {
             FlyBird = items.Count > 0,
             Memory = new PollingMemory { LastPollingTime = pollingStartedAt },
-            Result = items.Count > 0
-                ? new ContentUpdatedMultipleResponse { Items = items }
-                : null
+            Result = items.Count > 0 ? items : null
         };
     }
 
